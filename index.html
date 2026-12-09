@@ -330,10 +330,19 @@
     background: linear-gradient(180deg, #34d399, #059669); color: #04231a; }
 
   @media (max-width: 359px) {
+    body { padding-left: max(10px, env(safe-area-inset-left, 0px)); padding-right: max(10px, env(safe-area-inset-right, 0px)); }
     .brand-sub { display: none; }
+    .btn-ghost { padding: 8px 11px; font-size: 12.5px; }
     .count-label { font-size: 9.5px; }
-    .ms-item { grid-template-columns: 58px minmax(0, 1fr) auto; gap: 8px; padding: 10px; }
+    .card { padding: 15px; }
+    .sec-sub { display: none; }
+    .sec-title { font-size: 14.5px; }
+    .ms-item { grid-template-columns: 52px minmax(0, 1fr) auto; gap: 7px; padding: 10px 9px; }
     .ms-tag { font-size: 15px; }
+    .ms-date { font-size: 12.5px; }
+    .ms-note { font-size: 11px; }
+    .ms-rem { font-size: 10.5px; padding: 3px 7px; }
+    .ms-del { width: 22px; }
   }
   @media (prefers-reduced-motion: reduce) {
     * { animation-duration: .001s !important; transition-duration: .001s !important; }
@@ -434,7 +443,7 @@
         <div class="ms-list" id="msList"></div>
 
         <div class="add-row">
-          <input class="input" id="customD" type="number" min="1" max="999" inputmode="numeric" enterkeyhint="done" placeholder="추가 D-day 숫자 (예: 30, 150)" aria-label="추가할 D-day 숫자">
+          <input class="input" id="customD" type="number" min="1" max="999" inputmode="numeric" enterkeyhint="done" placeholder="D-day 숫자 (예: 30)" aria-label="추가할 D-day 숫자">
           <button class="btn-primary" id="btnAddD" type="button">추가</button>
         </div>
         <div class="hint" id="addHint">숫자를 넣으면 그 날짜와 남은 날을 계산해 표지판에 더해요. 1~999일.</div>
