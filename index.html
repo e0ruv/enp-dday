@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>전역일 계산기 — D-day</title>
+<meta name="description" content="입대일만 넣으면 전역일·복무율·D-200·100·50·10·1 카운트다운까지 한 화면에. 남은 주말, 남은 월요일, 남은 식사까지 실시간으로.">
+<meta name="theme-color" id="metaTheme" content="#f4f6f9">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2310b981'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='8' y='9' width='16' height='16' rx='4'/%3E%3Cpath d='M8 14h16M12 6.5v4M20 6.5v4'/%3E%3Cpath d='m13 19.5 2 2 4-4.5'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="전역일">
+<meta name="application-name" content="전역일">
+<meta name="format-detection" content="telephone=no">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<script>
+  /* 테마를 첫 페인트 전에 확정해 깜빡임을 막아요. 저장값이 없으면 기기 설정을 따라가요. */
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('dday.v1.theme'); } catch (e) {}
+    if (t !== 'light' && t !== 'dark') {
+      t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+      window.__themeAuto = true;
+    }
+    document.documentElement.setAttribute('data-theme', t);
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute('content', t === 'dark' ? '#070b10' : '#f4f6f9');
+  })();
+</script>
+<style>
+  /* ---------- tokens ---------- */
+  :root {
+    --bg: #f4f6f9;
+    --bg-grad-1: rgba(16, 185, 129, 0.16);
+    --bg-grad-2: rgba(59, 130, 246, 0.12);
+    --surface: rgba(255, 255, 255, 0.76);
+    --surface-solid: #ffffff;
+    --surface-2: rgba(241, 245, 249, 0.88);
+    --border: rgba(15, 23, 42, 0.08);
+    --border-strong: rgba(15, 23, 42, 0.14);
+    --text: #0f172a;
+    --text-muted: #475569;
+    --text-faint: #94a3b8;
+    --accent: #059669;
+    --accent-bright: #10b981;
+    --accent-soft: rgba(5, 150, 105, 0.11);
+    --accent-glow: rgba(16, 185, 129, 0.28);
+    --gold: #b45309;
+    --gold-soft: rgba(217, 119, 6, 0.12);
+    --danger: #dc2626;
+    --shadow: 0 14px 34px -16px rgba(15, 23, 42, 0.22);
+    --shadow-soft: 0 6px 18px -12px rgba(15, 23, 42, 0.2);
+    --hair: rgba(255, 255, 255, 0.6);
+  }
+  :root[data-theme="dark"] {
+    --bg: #070b10;
+    --bg-grad-1: rgba(16, 185, 129, 0.2);
+    --bg-grad-2: rgba(56, 189, 248, 0.13);
+    --surface: rgba(18, 24, 33, 0.74);
+    --surface-solid: #111720;
+    --surface-2: rgba(28, 37, 50, 0.76);
+    --border: rgba(255, 255, 255, 0.085);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --text: #f1f5f9;
+    --text-muted: #9aa7b6;
+    --text-faint: #64748b;
+    --accent: #34d399;
+    --accent-bright: #34d399;
+    --accent-soft: rgba(52, 211, 153, 0.13);
+    --accent-glow: rgba(52, 211, 153, 0.26);
+    --gold: #fbbf24;
+    --gold-soft: rgba(251, 191, 36, 0.13);
+    --danger: #f87171;
+    --shadow: 0 18px 44px -18px rgba(0, 0, 0, 0.7);
+    --shadow-soft: 0 8px 22px -14px rgba(0, 0, 0, 0.6);
+    --hair: rgba(255, 255, 255, 0.06);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100dvh;
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(680px 420px at 10% -6%, var(--bg-grad-1), transparent 64%),
+      radial-gradient(620px 400px at 92% 8%, var(--bg-grad-2), transparent 62%);
+    background-attachment: fixed;
+    color: var(--text);
+    font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    letter-spacing: -0.011em;
+    padding: calc(14px + env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) calc(30px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
+  }
+  body.sheet-open { overflow: hidden; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 10px; }
+  ::selection { background: var(--accent-glow); }
+
+  .wrap { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 13px; }
+
+  /* ---------- topbar ---------- */
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 2px 4px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand-badge {
+    width: 36px; height: 36px; border-radius: 11px; flex-shrink: 0;
+    display: grid; place-items: center;
+    color: var(--accent);
+    background: linear-gradient(160deg, var(--accent-soft), transparent 70%), var(--surface);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-soft);
+  }
+  .brand-title { font-size: 16px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; }
+  .brand-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; font-weight: 500; white-space: nowrap; }
+  .top-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: 999px; display: grid; place-items: center;
+    color: var(--text-muted);
+    background: var(--surface); border: 1px solid var(--border-strong);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    transition: transform .12s ease, color .15s ease;
+  }
+  .icon-btn:active { transform: scale(.94); }
+  .btn-ghost {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 13px; font-weight: 700; padding: 8px 14px; border-radius: 999px;
+    color: var(--text);
+    background: var(--surface); border: 1px solid var(--border-strong);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    transition: transform .12s ease;
+  }
+  .btn-ghost:active { transform: scale(.96); }
+
+  /* ---------- cards & grid ---------- */
+  .card {
+    background: var(--surface);
+    backdrop-filter: blur(24px) saturate(140%);
+    -webkit-backdrop-filter: blur(24px) saturate(140%);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 18px;
+    box-shadow: var(--shadow);
+  }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 13px; }
+  .col { display: flex; flex-direction: column; gap: 13px; min-width: 0; }
+  @media (min-width: 820px) {
+    .grid { grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr); align-items: start; gap: 15px; }
+    .card { padding: 22px; border-radius: 26px; }
+  }
+
+  /* ---------- hero ---------- */
+  .hero { position: relative; overflow: hidden; }
+  .hero::after {
+    content: ''; position: absolute; inset: auto -20% -60% -20%; height: 240px;
+    background: radial-gradient(closest-side, var(--accent-glow), transparent 72%);
+    opacity: .55; pointer-events: none;
+  }
+  .hero > * { position: relative; z-index: 1; }
+  .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px;
+    font-size: 12px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+    max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .pill-date { font-size: 12px; font-weight: 500; color: var(--text-muted); white-space: nowrap; }
+
+  .dday { display: flex; align-items: baseline; gap: 2px; line-height: .92; }
+  .dday-pre {
+    font-size: clamp(26px, 7vw, 32px); font-weight: 800; letter-spacing: -0.03em;
+    color: var(--accent); font-variant-numeric: tabular-nums;
+  }
+  .dday-num {
+    font-size: clamp(62px, 17.5vw, 86px); font-weight: 800; letter-spacing: -0.045em;
+    font-variant-numeric: tabular-nums; color: var(--text);
+  }
+  .dday.done .dday-num, .dday.done .dday-pre { color: var(--accent); }
+  .dday-caption { margin-top: 8px; font-size: 13px; color: var(--text-muted); font-weight: 500; }
+
+  .count-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 16px; }
+  .count-cell {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px;
+    padding: 9px 4px 8px; text-align: center; min-width: 0;
+  }
+  .count-val {
+    font-size: clamp(17px, 4.8vw, 21px); font-weight: 800; font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em; color: var(--text); line-height: 1.15;
+  }
+  .count-label { font-size: 10.5px; color: var(--text-faint); margin-top: 3px; font-weight: 600; }
+
+  .progress-wrap { margin-top: 17px; }
+  .progress-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .progress-head span { font-size: 12.5px; font-weight: 600; color: var(--text-muted); }
+  .progress-pct { font-size: 15px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .progress-track {
+    height: 12px; border-radius: 999px; background: var(--surface-2);
+    border: 1px solid var(--border); overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; width: 0; border-radius: 999px;
+    background: linear-gradient(90deg, #0ea472, #34d399 60%, #6ee7b7);
+    box-shadow: 0 0 14px var(--accent-glow);
+    transition: width .5s cubic-bezier(.22, 1, .36, 1);
+  }
+  .progress-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--text-muted); }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 16px; }
+  .stat-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 16px; padding: 11px 8px; text-align: center; }
+  .stat-label { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; white-space: nowrap; }
+  .stat-val { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+
+  /* ---------- next milestone ---------- */
+  .next-card {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: linear-gradient(135deg, var(--gold-soft), transparent 72%), var(--surface);
+  }
+  .next-kicker { font-size: 11px; font-weight: 800; color: var(--gold); letter-spacing: .02em; margin-bottom: 5px; }
+  .next-title { font-size: 17px; font-weight: 800; letter-spacing: -0.03em; }
+  .next-date { font-size: 12.5px; color: var(--text-muted); margin-top: 3px; }
+  .next-badge {
+    flex-shrink: 0; font-size: 15px; font-weight: 800; color: var(--gold);
+    background: var(--gold-soft); padding: 10px 14px; border-radius: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- milestone list ---------- */
+  .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+  .sec-title { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; }
+  .sec-sub { font-size: 11.5px; color: var(--text-faint); font-weight: 600; white-space: nowrap; }
+  .ms-list { display: flex; flex-direction: column; gap: 7px; }
+  .ms-item {
+    display: grid; grid-template-columns: 68px minmax(0, 1fr) auto; align-items: center; gap: 10px;
+    padding: 11px 13px; border-radius: 16px;
+    background: var(--surface-2); border: 1px solid var(--border);
+  }
+  .ms-item.is-next { border-color: var(--gold); background: linear-gradient(90deg, var(--gold-soft), var(--surface-2) 68%); }
+  .ms-item.is-passed { opacity: .55; }
+  .ms-item.is-final { border-color: var(--accent); background: linear-gradient(90deg, var(--accent-soft), var(--surface-2) 68%); }
+  .ms-tag { font-size: 17px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .ms-item.is-next .ms-tag { color: var(--gold); }
+  .ms-item.is-final .ms-tag { color: var(--accent); }
+  .ms-mid { min-width: 0; }
+  .ms-date { font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ms-note { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ms-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .ms-rem {
+    font-size: 11.5px; font-weight: 700; padding: 4px 9px; border-radius: 999px;
+    color: var(--text-muted); background: var(--surface-solid); border: 1px solid var(--border);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .ms-item.is-next .ms-rem { background: var(--gold-soft); border-color: transparent; color: var(--gold); }
+  .ms-item.is-final .ms-rem { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+  .ms-del {
+    width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center;
+    color: var(--text-faint); font-size: 13px; line-height: 1;
+  }
+  .ms-del:active { background: var(--border); }
+
+  /* ---------- add row ---------- */
+  .add-row { display: flex; gap: 7px; margin-top: 12px; }
+  .input {
+    width: 100%; min-width: 0; appearance: none; outline: none;
+    background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text);
+    font-family: inherit; font-size: 14px; padding: 11px 13px; border-radius: 12px;
+    transition: border-color .15s ease;
+  }
+  .input::placeholder { color: var(--text-faint); }
+  .input:focus { border-color: var(--accent); }
+  .btn-primary {
+    appearance: none; border: 0; flex-shrink: 0;
+    background: linear-gradient(180deg, #34d399, #059669);
+    color: #04231a; font-size: 14px; font-weight: 800;
+    padding: 11px 18px; border-radius: 12px;
+    box-shadow: 0 8px 18px -10px var(--accent-glow);
+    transition: transform .12s ease;
+  }
+  .btn-primary:active { transform: scale(.97); }
+  .hint { font-size: 11.5px; color: var(--text-muted); line-height: 1.5; margin-top: 8px; }
+  .hint.warn { color: var(--danger); font-weight: 600; }
+
+  .foot {
+    text-align: center; font-size: 11.5px; line-height: 1.6; color: var(--text-faint);
+    padding: 2px 10px 0;
+  }
+
+  /* ---------- sheet ---------- */
+  .sheet-backdrop {
+    position: fixed; inset: 0; z-index: 60; display: none;
+    align-items: flex-end; justify-content: center; padding: 12px;
+    background: rgba(2, 6, 12, .46);
+    backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+  }
+  .sheet-backdrop.open { display: flex; animation: fade .16s ease both; }
+  @keyframes fade { from { opacity: 0 } to { opacity: 1 } }
+  .sheet {
+    width: 100%; max-width: 440px;
+    background: var(--surface-solid); border: 1px solid var(--border-strong);
+    border-radius: 24px; padding: 18px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+    box-shadow: var(--shadow);
+    animation: rise .22s cubic-bezier(.22, 1, .36, 1) both;
+  }
+  @keyframes rise { from { transform: translateY(14px); opacity: .6 } to { transform: none; opacity: 1 } }
+  @media (min-width: 700px) {
+    .sheet-backdrop { align-items: center; }
+  }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .sheet-title { font-size: 17px; font-weight: 800; letter-spacing: -0.03em; }
+  .field { margin-bottom: 13px; }
+  .field > label { display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 6px; }
+  .branch-chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .chip {
+    appearance: none; border: 1px solid var(--border-strong); background: var(--surface-2);
+    color: var(--text); font-size: 11.5px; font-weight: 700; line-height: 1.35;
+    padding: 9px 4px; border-radius: 11px; text-align: center;
+  }
+  .chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .sheet-actions { display: flex; gap: 7px; margin-top: 16px; }
+  .btn-soft {
+    flex: 0 0 auto; padding: 12px 16px; border-radius: 12px; font-size: 14px; font-weight: 700;
+    background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text-muted);
+  }
+  .btn-save { flex: 1 1 auto; padding: 12px; border-radius: 12px; font-size: 14px; font-weight: 800;
+    background: linear-gradient(180deg, #34d399, #059669); color: #04231a; }
+
+  @media (max-width: 359px) {
+    .brand-sub { display: none; }
+    .count-label { font-size: 9.5px; }
+    .ms-item { grid-template-columns: 58px minmax(0, 1fr) auto; gap: 8px; padding: 10px; }
+    .ms-tag { font-size: 15px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: .001s !important; transition-duration: .001s !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge" aria-hidden="true">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4.5" width="18" height="17" rx="4.5"/>
+          <path d="M16 2.5v4M8 2.5v4M3 10.5h18"/>
+          <path d="m8.8 15.6 2 2 4.4-4.6"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">전역일 계산기</div>
+        <div class="brand-sub" id="subSummary">2027.07.04 전역</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="btnTheme" type="button" aria-label="테마 바꾸기" title="테마 바꾸기">
+        <svg id="iconMoon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>
+        </svg>
+        <svg id="iconSun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+          <circle cx="12" cy="12" r="4.2"/>
+          <path d="M12 2.4v2.2M12 19.4v2.2M2.4 12h2.2M19.4 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"/>
+        </svg>
+      </button>
+      <button class="btn-ghost" id="btnSettings" type="button">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 7h10M18 7h2M4 17h4M12 17h8"/>
+          <circle cx="16" cy="7" r="2.3"/><circle cx="10" cy="17" r="2.3"/>
+        </svg>
+        날짜 설정
+      </button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="col">
+      <section class="card hero">
+        <div class="hero-top">
+          <span class="pill" id="branchBadge">복무 중</span>
+          <span class="pill-date" id="todayText">오늘</span>
+        </div>
+
+        <div class="dday" id="ddayText"><span class="dday-pre">D-</span><span class="dday-num">207</span></div>
+        <div class="dday-caption" id="ddayCaption">2027.07.04 (일) 전역까지</div>
+
+        <div class="count-grid" aria-label="전역까지 남은 시간">
+          <div class="count-cell"><div class="count-val" id="cdDay">207</div><div class="count-label">일</div></div>
+          <div class="count-cell"><div class="count-val" id="cdHour">00</div><div class="count-label">시간</div></div>
+          <div class="count-cell"><div class="count-val" id="cdMin">00</div><div class="count-label">분</div></div>
+          <div class="count-cell"><div class="count-val" id="cdSec">00</div><div class="count-label">초</div></div>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-head">
+            <span>전체 복무율</span>
+            <span class="progress-pct" id="pctText">0.0%</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-labelledby="pctText" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="pctTrack">
+            <div class="progress-fill" id="pctBar"></div>
+          </div>
+          <div class="progress-foot">
+            <span id="servedText">복무 0일</span>
+            <span id="remainText">남은 날 207일</span>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box"><div class="stat-label">남은 주말</div><div class="stat-val" id="statWeekends">0번</div></div>
+          <div class="stat-box"><div class="stat-label">남은 월요일</div><div class="stat-val" id="statMondays">0번</div></div>
+          <div class="stat-box"><div class="stat-label">남은 식사</div><div class="stat-val" id="statMeals">0끼</div></div>
+        </div>
+      </section>
+
+      <section class="card next-card" id="nextCard">
+        <div>
+          <div class="next-kicker">다음 마일스톤</div>
+          <div class="next-title" id="nextTitle">D-200</div>
+          <div class="next-date" id="nextDate">2026.12.16 (수)</div>
+        </div>
+        <div class="next-badge" id="nextRemain">7일 뒤</div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="card">
+        <div class="sec-head">
+          <div class="sec-title">전역 카운트다운 표지판</div>
+          <div class="sec-sub">D-200 · 100 · 50 · 10 · 1</div>
+        </div>
+        <div class="ms-list" id="msList"></div>
+
+        <div class="add-row">
+          <input class="input" id="customD" type="number" min="1" max="999" inputmode="numeric" enterkeyhint="done" placeholder="추가 D-day 숫자 (예: 30, 150)" aria-label="추가할 D-day 숫자">
+          <button class="btn-primary" id="btnAddD" type="button">추가</button>
+        </div>
+        <div class="hint" id="addHint">숫자를 넣으면 그 날짜와 남은 날을 계산해 표지판에 더해요. 1~999일.</div>
+      </section>
+    </div>
+  </div>
+
+  <div class="foot" id="footText">모든 값은 이 기기에만 저장돼요.</div>
+</div>
+
+<div class="sheet-backdrop" id="sheetBackdrop" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="sheet" id="sheet">
+    <div class="sheet-head">
+      <div class="sheet-title" id="sheetTitle">복무 날짜 설정</div>
+      <button class="btn-ghost" id="btnCloseSheet" type="button">닫기</button>
+    </div>
+
+    <div class="field">
+      <label for="inputDischarge">전역 예정일</label>
+      <input class="input" id="inputDischarge" type="date">
+    </div>
+
+    <div class="field">
+      <label>군별 기준 (입대일 자동 맞춤)</label>
+      <div class="branch-chips">
+        <button class="chip" type="button" data-months="18" data-name="육군·해병대">육군·해병<br>18개월</button>
+        <button class="chip" type="button" data-months="20" data-name="해군">해군<br>20개월</button>
+        <button class="chip" type="button" data-months="21" data-name="공군·공익">공군·공익<br>21개월</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="inputEnlist">입대일 (복무율 계산용)</label>
+      <input class="input" id="inputEnlist" type="date">
+      <div class="hint" id="sheetHint">전역일만 바꿔도 D-200·100·50·10·1 날짜는 정확히 계산돼요.</div>
+    </div>
+
+    <div class="sheet-actions">
+      <button class="btn-soft" id="btnCloseSheet2" type="button">취소</button>
+      <button class="btn-save" id="btnSaveSettings" type="button">저장하기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var K = {
+    discharge: 'dday.v1.discharge',
+    enlist: 'dday.v1.enlist',
+    branch: 'dday.v1.branch',
+    custom: 'dday.v1.custom',
+    theme: 'dday.v1.theme'
+  };
+  var DEFAULT_DISCHARGE = '2027-07-04';
+  var DEFAULT_ENLIST = '2026-01-05';
+  var DEFAULT_BRANCH = '육군·해병대';
+  var CORE_D = [200, 100, 50, 10, 1, 0];
+  var WD = ['일', '월', '화', '수', '목', '금', '토'];
+  var CORE_NOTE = {
+    200: '200일 고지',
+    100: '두 자릿수 진입',
+    50: '50일 카운트다운',
+    10: '열 손가락 카운트',
+    1: '전역 전날',
+    0: '드디어 전역!'
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------- 날짜 유틸 ---------- */
+  function parseISO(s) {
+    var p = String(s || '').split('-').map(Number);
+    if (p.length !== 3 || !p[0] || !p[1] || !p[2]) return null;
+    var d = new Date(p[0], p[1] - 1, p[2]);
+    if (isNaN(d.getTime())) return null;
+    if (d.getFullYear() !== p[0] || d.getMonth() !== p[1] - 1 || d.getDate() !== p[2]) return null;
+    return d;
+  }
+  function toISO(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function startOfDay(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function addDays(d, n) {
+    var x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    x.setDate(x.getDate() + n);
+    return x;
+  }
+  function diffDays(a, b) { return Math.round((startOfDay(b) - startOfDay(a)) / 86400000); }
+  function fmtKo(d) {
+    return d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0') + ' (' + WD[d.getDay()] + ')';
+  }
+  function fmtShort(d) {
+    return d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0');
+  }
+  function nf(n) { return Number(n).toLocaleString('ko-KR'); }
+  function pad2(n) { return String(n).padStart(2, '0'); }
+
+  /* ---------- 저장소 ---------- */
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+  function readCustom() {
+    var raw = lsGet(K.custom);
+    if (!raw) return [];
+    try {
+      var arr = JSON.parse(raw);
+      if (!Array.isArray(arr)) return [];
+      return arr.filter(function (n) { return Number.isInteger(n) && n > 0 && n < 1000; });
+    } catch (e) { return []; }
+  }
+  function writeCustom(list) { lsSet(K.custom, JSON.stringify(list)); }
+
+  function getState() {
+    var d = parseISO(lsGet(K.discharge)) ? lsGet(K.discharge) : DEFAULT_DISCHARGE;
+    var e = parseISO(lsGet(K.enlist)) ? lsGet(K.enlist) : DEFAULT_ENLIST;
+    var b = lsGet(K.branch) || DEFAULT_BRANCH;
+    return { discharge: d, enlist: e, branch: b, custom: readCustom() };
+  }
+
+  /* ---------- 렌더 ---------- */
+  var lastRenderDay = null;
+
+  function render() {
+    var st = getState();
+    var now = new Date();
+    var today = startOfDay(now);
+    lastRenderDay = toISO(today);
+
+    var dDate = parseISO(st.discharge) || parseISO(DEFAULT_DISCHARGE);
+    var eDate = parseISO(st.enlist) || parseISO(DEFAULT_ENLIST);
+    if (diffDays(eDate, dDate) <= 0) eDate = addDays(dDate, -545);
+
+    var remain = diffDays(today, dDate);
+    var total = diffDays(eDate, dDate);
+    var served = diffDays(eDate, today);
+    var servedClamped = Math.max(0, Math.min(total, served));
+    var pct = total > 0 ? Math.max(0, Math.min(100, (servedClamped / total) * 100)) : (remain <= 0 ? 100 : 0);
+
+    /* 요약 */
+    $('subSummary').textContent = fmtShort(dDate) + ' 전역';
+    $('branchBadge').textContent = remain > 0 ? st.branch : (remain === 0 ? 'D-DAY' : '전역 완료');
+    $('todayText').textContent = '오늘 ' + fmtKo(today);
+
+    /* 큰 D-day */
+    var dday = $('ddayText');
+    dday.classList.toggle('done', remain <= 0);
+    var pre = 'D-', num;
+    if (remain > 0) { num = String(remain); }
+    else if (remain === 0) { pre = ''; num = 'D-DAY'; }
+    else { pre = 'D+'; num = String(Math.abs(remain)); }
+    dday.innerHTML = '<span class="dday-pre">' + pre + '</span><span class="dday-num">' + num + '</span>';
+    dday.setAttribute('aria-label', (pre || '') + num);
+    $('ddayCaption').textContent = remain > 0
+      ? fmtKo(dDate) + ' 전역까지'
+      : (remain === 0 ? '오늘이 전역일이에요' : '전역한 지 ' + Math.abs(remain) + '일째');
+
+    /* 복무율 */
+    $('pctText').textContent = pct.toFixed(1) + '%';
+    $('pctBar').style.width = pct.toFixed(2) + '%';
+    $('pctTrack').setAttribute('aria-valuenow', pct.toFixed(1));
+    $('servedText').textContent = '복무 ' + nf(servedClamped) + '일 / 총 ' + nf(total) + '일';
+    $('remainText').textContent = remain >= 0 ? '남은 날 ' + nf(remain) + '일' : '전역 후 ' + nf(Math.abs(remain)) + '일';
+
+    /* 남은 주말·월요일·식사 */
+    var weekendDays = 0, mondays = 0;
+    if (remain > 0 && remain <= 3000) {
+      for (var i = 1; i <= remain; i++) {
+        var wd = addDays(today, i).getDay();
+        if (wd === 0 || wd === 6) weekendDays++;
+        if (wd === 1) mondays++;
+      }
+    }
+    $('statWeekends').textContent = Math.ceil(weekendDays / 2) + '번';
+    $('statMondays').textContent = nf(mondays) + '번';
+    $('statMeals').textContent = nf(Math.max(0, remain) * 3) + '끼';
+
+    /* 마일스톤 병합 */
+    var map = {};
+    CORE_D.forEach(function (d) { map[d] = { d: d, custom: false }; });
+    st.custom.forEach(function (d) { if (!map[d]) map[d] = { d: d, custom: true }; });
+    var items = Object.keys(map).map(function (k) { return map[k]; })
+      .sort(function (a, b) { return b.d - a.d; });
+
+    var nextItem = null;
+    items.forEach(function (it) {
+      it.date = addDays(dDate, -it.d);
+      it.daysUntil = diffDays(today, it.date);
+      if (it.daysUntil >= 0 && !nextItem) nextItem = it;
+    });
+
+    var nextCard = $('nextCard');
+    if (nextItem) {
+      nextCard.style.display = 'flex';
+      $('nextTitle').textContent = nextItem.d === 0 ? '전역일 (D-DAY)' : 'D-' + nextItem.d;
+      $('nextDate').textContent = fmtKo(nextItem.date);
+      $('nextRemain').textContent = nextItem.daysUntil === 0 ? '오늘!' : nextItem.daysUntil + '일 뒤';
+    } else {
+      nextCard.style.display = 'none';
+    }
+
+    /* 표지판 리스트 */
+    var listEl = $('msList');
+    var frag = document.createDocumentFragment();
+    items.forEach(function (it) {
+      var row = document.createElement('div');
+      var cls = 'ms-item';
+      if (it.d === 0) cls += ' is-final';
+      else if (nextItem && nextItem.d === it.d) cls += ' is-next';
+      else if (it.daysUntil < 0) cls += ' is-passed';
+      row.className = cls;
+
+      var label = it.d === 0 ? 'D-DAY' : 'D-' + it.d;
+      var note = CORE_NOTE[it.d] || '내가 추가한 D-day';
+      var remLabel = it.daysUntil === 0 ? '오늘!' : (it.daysUntil > 0 ? it.daysUntil + '일 뒤' : Math.abs(it.daysUntil) + '일 지남');
+
+      var mid = document.createElement('div');
+      mid.className = 'ms-mid';
+      var dt = document.createElement('div');
+      dt.className = 'ms-date';
+      dt.textContent = fmtKo(it.date);
+      var nt = document.createElement('div');
+      nt.className = 'ms-note';
+      nt.textContent = note;
+      mid.appendChild(dt); mid.appendChild(nt);
+
+      var right = document.createElement('div');
+      right.className = 'ms-right';
+      var rem = document.createElement('span');
+      rem.className = 'ms-rem';
+      rem.textContent = remLabel;
+      right.appendChild(rem);
+      if (it.custom) {
+        var del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'ms-del';
+        del.setAttribute('data-del', String(it.d));
+        del.setAttribute('aria-label', label + ' 삭제');
+        del.textContent = '✕';
+        right.appendChild(del);
+      }
+
+      var tag = document.createElement('div');
+      tag.className = 'ms-tag';
+      tag.textContent = label;
+
+      row.appendChild(tag); row.appendChild(mid); row.appendChild(right);
+      frag.appendChild(row);
+    });
+    listEl.innerHTML = '';
+    listEl.appendChild(frag);
+
+    /* 발밑 안내 */
+    $('footText').textContent = '입대 ' + fmtShort(eDate) + ' · 총 ' + nf(total) + '일 복무 · 모든 값은 이 기기에만 저장돼요.';
+  }
+
+  /* ---------- 실시간 카운트다운 ---------- */
+  function tick() {
+    var st = getState();
+    var dDate = parseISO(st.discharge) || parseISO(DEFAULT_DISCHARGE);
+    var target = dDate; /* 전역일 00:00 */
+    var now = new Date();
+
+    /* 날짜가 바뀌었으면 하루 단위 값도 다시 계산 */
+    var tday = toISO(startOfDay(now));
+    if (tday !== lastRenderDay) render();
+
+    var ms = target.getTime() - now.getTime();
+    if (ms <= 0) {
+      $('cdDay').textContent = '0';
+      $('cdHour').textContent = '00';
+      $('cdMin').textContent = '00';
+      $('cdSec').textContent = '00';
+      return;
+    }
+    var totalSec = Math.floor(ms / 1000);
+    /* 일 칸은 위의 D-day 숫자와 같게(남은 날 기준) 올림해서 보여 줘요 */
+    var days = Math.ceil(totalSec / 86400);
+    var hours = Math.floor((totalSec % 86400) / 3600);
+    var mins = Math.floor((totalSec % 3600) / 60);
+    var secs = totalSec % 60;
+    $('cdDay').textContent = nf(days);
+    $('cdHour').textContent = pad2(hours);
+    $('cdMin').textContent = pad2(mins);
+    $('cdSec').textContent = pad2(secs);
+  }
+
+  /* ---------- 커스텀 D-day ---------- */
+  var addHintTimer = null;
+  function showAddHint(msg, warn) {
+    var el = $('addHint');
+    el.textContent = msg;
+    el.classList.toggle('warn', !!warn);
+    clearTimeout(addHintTimer);
+    if (warn) {
+      addHintTimer = setTimeout(function () {
+        el.textContent = '숫자를 넣으면 그 날짜와 남은 날을 계산해 표지판에 더해요. 1~999일.';
+        el.classList.remove('warn');
+      }, 2600);
+    }
+  }
+
+  function addCustom() {
+    var input = $('customD');
+    var n = parseInt(String(input.value).replace(/[^0-9]/g, ''), 10);
+    if (!Number.isInteger(n) || n <= 0 || n >= 1000) {
+      showAddHint('1~999 사이 숫자를 넣어 주세요.', true);
+      return;
+    }
+    var list = readCustom();
+    if (CORE_D.indexOf(n) !== -1) {
+      showAddHint('D-' + n + '은 이미 표지판에 있어요.', true);
+    } else if (list.indexOf(n) !== -1) {
+      showAddHint('D-' + n + '은 이미 추가돼 있어요.', true);
+    } else {
+      list.push(n);
+      writeCustom(list);
+      showAddHint('D-' + n + '을 추가했어요.', false);
+      render();
+    }
+    input.value = '';
+    try { input.blur(); } catch (e) {}
+  }
+
+  $('btnAddD').addEventListener('click', addCustom);
+  $('customD').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); addCustom(); }
+  });
+
+  $('msList').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-del]');
+    if (!btn) return;
+    var val = Number(btn.getAttribute('data-del'));
+    writeCustom(readCustom().filter(function (n) { return n !== val; }));
+    render();
+  });
+
+  /* ---------- 테마 ---------- */
+  function applyTheme(mode) {
+    document.documentElement.setAttribute('data-theme', mode);
+    var meta = $('metaTheme');
+    if (meta) meta.setAttribute('content', mode === 'dark' ? '#070b10' : '#f4f6f9');
+    var dark = mode === 'dark';
+    $('iconSun').style.display = dark ? '' : 'none';
+    $('iconMoon').style.display = dark ? 'none' : '';
+    $('btnTheme').setAttribute('aria-label', dark ? '라이트 모드로 바꾸기' : '다크 모드로 바꾸기');
+    $('btnTheme').setAttribute('title', dark ? '라이트 모드로' : '다크 모드로');
+  }
+  applyTheme(document.documentElement.getAttribute('data-theme') || 'light');
+
+  $('btnTheme').addEventListener('click', function () {
+    var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    window.__themeAuto = false;
+    lsSet(K.theme, next);
+    applyTheme(next);
+  });
+
+  if (window.matchMedia) {
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    var onScheme = function (ev) {
+      if (window.__themeAuto) applyTheme(ev.matches ? 'dark' : 'light');
+    };
+    if (mq.addEventListener) mq.addEventListener('change', onScheme);
+    else if (mq.addListener) mq.addListener(onScheme);
+  }
+
+  /* ---------- 설정 시트 ---------- */
+  var backdrop = $('sheetBackdrop');
+  var inDis = $('inputDischarge');
+  var inEnl = $('inputEnlist');
+  var sheetHint = $('sheetHint');
+  var HINT_DEFAULT = '전역일만 바꿔도 D-200·100·50·10·1 날짜는 정확히 계산돼요.';
+  var selectedBranch = DEFAULT_BRANCH;
+
+  function markChips() {
+    var chips = document.querySelectorAll('.chip');
+    for (var i = 0; i < chips.length; i++) {
+      chips[i].classList.toggle('active', chips[i].getAttribute('data-name') === selectedBranch);
+    }
+  }
+  function openSheet() {
+    var st = getState();
+    inDis.value = st.discharge;
+    inEnl.value = st.enlist;
+    selectedBranch = st.branch;
+    markChips();
+    sheetHint.textContent = HINT_DEFAULT;
+    sheetHint.classList.remove('warn');
+    backdrop.classList.add('open');
+    document.body.classList.add('sheet-open');
+  }
+  function closeSheet() {
+    backdrop.classList.remove('open');
+    document.body.classList.remove('sheet-open');
+  }
+
+  $('btnSettings').addEventListener('click', openSheet);
+  $('btnCloseSheet').addEventListener('click', closeSheet);
+  $('btnCloseSheet2').addEventListener('click', closeSheet);
+  backdrop.addEventListener('click', function (e) { if (e.target === backdrop) closeSheet(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && backdrop.classList.contains('open')) closeSheet();
+  });
+
+  var chips = document.querySelectorAll('.chip');
+  for (var ci = 0; ci < chips.length; ci++) {
+    chips[ci].addEventListener('click', function () {
+      selectedBranch = this.getAttribute('data-name');
+      markChips();
+      var months = Number(this.getAttribute('data-months'));
+      var d = parseISO(inDis.value);
+      if (d && months) inEnl.value = toISO(new Date(d.getFullYear(), d.getMonth() - months, d.getDate() + 1));
+    });
+  }
+
+  $('btnSaveSettings').addEventListener('click', function () {
+    var d = parseISO(inDis.value);
+    var e = parseISO(inEnl.value);
+    if (!d) {
+      sheetHint.textContent = '전역 예정일을 골라 주세요.';
+      sheetHint.classList.add('warn');
+      return;
+    }
+    if (e && diffDays(e, d) <= 0) {
+      sheetHint.textContent = '입대일이 전역일보다 앞서야 해요.';
+      sheetHint.classList.add('warn');
+      return;
+    }
+    lsSet(K.discharge, toISO(d));
+    if (e) lsSet(K.enlist, toISO(e));
+    lsSet(K.branch, selectedBranch);
+    closeSheet();
+    render();
+    tick();
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) { render(); tick(); }
+  });
+
+  render();
+  tick();
+  setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>
