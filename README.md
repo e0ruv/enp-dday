@@ -29,6 +29,8 @@
 ```
 index.html             화면 + 스타일 + 로직 (외부 라이브러리 없음)
 manifest.webmanifest   PWA 매니페스트
+preview-mobile.png     미리보기 (모바일 다크)
+preview-desktop.png    미리보기 (데스크톱 라이트)
 icons/                 앱 아이콘 (달력+체크 심볼)
   icon-192.png  icon-512.png  icon-1024.png
   icon-maskable-512.png  apple-touch-icon.png  favicon-32.png
