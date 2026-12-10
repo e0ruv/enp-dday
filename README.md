@@ -21,7 +21,7 @@
 | 날짜 설정 | 전역 예정일 저장, 군별 기준(육군·해병 18 / 해군 20 / 공군·공익 21개월)으로 입대일 자동 계산, 입대일 직접 수정 |
 | 테마 | 기기 설정(라이트/다크)을 따라가고, 버튼으로 직접 바꾸면 그 선택을 기억 |
 | 저장 | `localStorage`에 전역일·입대일·군별·커스텀 D-day·테마 저장(서버 전송 없음) |
-| PWA | `manifest.webmanifest` + 앱 아이콘(192/512/maskable/apple-touch 180) + 인라인 SVG 파비콘 |
+| PWA | `manifest.webmanifest` + 3D 앱 아이콘(192/512/maskable/apple-touch 180) + PNG 파비콘(32/48) |
 | 반응형 | iPhone 세이프 에어리어(`env(safe-area-inset-*)`) 대응, 모바일 1단 / 820px 이상 2단 |
 
 ## 구조
@@ -31,9 +31,9 @@ index.html             화면 + 스타일 + 로직 (외부 라이브러리 없�
 manifest.webmanifest   PWA 매니페스트
 preview-mobile.png     미리보기 (모바일 다크)
 preview-desktop.png    미리보기 (데스크톱 라이트)
-icons/                 앱 아이콘 (달력+체크 심볼)
-  icon-192.png  icon-512.png  icon-1024.png
-  icon-maskable-512.png  apple-touch-icon.png  favicon-32.png
+icons/                 앱 아이콘 (에메랄드 3D 유리 달력·금빛 별 심볼)
+  icon-192.png  icon-512.png  icon-1024.png  maskable-512.png
+  apple-touch-icon.png  favicon-32.png  favicon-48.png  brand-120.png(헤더 로고)
 work/                  아이콘 생성 스크립트 (배포에 영향 없음)
 .nojekyll              GitHub Pages에서 Jekyll 처리 건너뛰기
 ```
